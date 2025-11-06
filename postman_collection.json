@@ -1,0 +1,213 @@
+{
+  "info": {
+    "name": "API_EXPRESS",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Healthcheck — should be 200",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:3000/api/status"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Contains status ok', function () { pm.expect(pm.response.json().status).to.eql('ok'); });"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Auth/Register Admin — 201",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"email\": \"admin@example.com\",\n  \"password\": \"secret1234\",\n  \"role\": \"admin\"\n}" },
+        "url": "http://localhost:3000/api/auth/register"
+      },
+      "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('201', ()=> pm.response.to.have.status(201));"
+      ] } } ]
+    },
+    {
+      "name": "Auth/Login Admin — save adminToken",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"email\": \"admin@example.com\",\n  \"password\": \"secret1234\"\n}" },
+        "url": "http://localhost:3000/api/auth/login"
+      },
+      "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('200', ()=> pm.response.to.have.status(200));",
+        "pm.environment.set('adminToken', pm.response.json().token);"
+      ] } } ]
+    },
+    {
+      "name": "Auth/Register — 201",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"user1@example.com\",\n  \"password\": \"secret1234\"\n}"
+        },
+        "url": "http://localhost:3000/api/auth/register"
+      },
+      "event": [
+        { "listen": "test", "script": { "type": "text/javascript", "exec": [
+          "pm.test('Status 201', () => pm.response.to.have.status(201));",
+          "const json = pm.response.json(); pm.environment.set('userEmail','user1@example.com'); pm.environment.set('userPassword','secret1234');"
+        ] } }
+      ]
+    },
+    {
+      "name": "Ingredients/List — 200",
+      "request": { "method": "GET", "url": "http://localhost:3000/api/ingredients?page=1&limit=2&q=s" },
+      "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('200', ()=> pm.response.to.have.status(200));"
+      ] } } ]
+    },
+    {
+      "name": "Ingredients/Create no token — 401",
+      "request": { "method": "POST", "header": [{"key":"Content-Type","value":"application/json"}], "body": {"mode":"raw", "raw": "{ \n  \"name\": \"Salt\"\n}"}, "url": "http://localhost:3000/api/ingredients" },
+      "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('401', ()=> pm.response.to.have.status(401));"
+      ] } } ]
+    },
+    {
+      "name": "Ingredients/Create — 201 (user)",
+      "request": { "method": "POST", "header": [{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{token}}"}], "body": {"mode":"raw", "raw": "{ \n  \"name\": \"Salt\",\n  \"unit\": \"g\"\n}"}, "url": "http://localhost:3000/api/ingredients" },
+      "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('201', ()=> pm.response.to.have.status(201));",
+        "pm.environment.set('ingredientId', pm.response.json()._id);"
+      ] } } ]
+    },
+    {
+      "name": "Ingredients/Delete as user — 403",
+      "request": { "method": "DELETE", "header": [{"key":"Authorization","value":"Bearer {{token}}"}], "url": "http://localhost:3000/api/ingredients/{{ingredientId}}" },
+      "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('403', ()=> pm.response.to.have.status(403));"
+      ] } } ]
+    },
+    {
+      "name": "Ingredients/Delete as admin — 204",
+      "request": { "method": "DELETE", "header": [{"key":"Authorization","value":"Bearer {{adminToken}}"}], "url": "http://localhost:3000/api/ingredients/{{ingredientId}}" },
+      "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('204', ()=> pm.response.to.have.status(204));"
+      ] } } ]
+    },
+    {
+      "name": "Comments/List — 200",
+      "request": { "method": "GET", "url": "http://localhost:3000/api/comments?page=1&limit=2" },
+      "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('200', ()=> pm.response.to.have.status(200));"
+      ] } } ]
+    },
+    {
+      "name": "Comments/Create — 201 (user)",
+      "request": { "method": "POST", "header": [{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{token}}"}], "body": {"mode":"raw", "raw": "{ \n  \"recipe\": \"{{recipeId}}\",\n  \"content\": \"Bien!\"\n}"}, "url": "http://localhost:3000/api/comments" },
+      "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('201', ()=> pm.response.to.have.status(201));",
+        "pm.environment.set('commentId', pm.response.json()._id);"
+      ] } } ]
+    },
+    {
+      "name": "Comments/Delete as admin — 204",
+      "request": { "method": "DELETE", "header": [{"key":"Authorization","value":"Bearer {{adminToken}}"}], "url": "http://localhost:3000/api/comments/{{commentId}}" },
+      "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('204', ()=> pm.response.to.have.status(204));"
+      ] } } ]
+    }
+    {
+      "name": "Auth/Login — 200 → save token",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{userEmail}}\",\n  \"password\": \"{{userPassword}}\"\n}"
+        },
+        "url": "http://localhost:3000/api/auth/login"
+      },
+      "event": [
+        { "listen": "test", "script": { "type": "text/javascript", "exec": [
+          "pm.test('Status 200', () => pm.response.to.have.status(200));",
+          "const token = pm.response.json().token; pm.expect(token).to.be.a('string'); pm.environment.set('token', token);"
+        ] } }
+      ]
+    },
+    {
+      "name": "Recipes/List public — 200",
+      "request": { "method": "GET", "url": "http://localhost:3000/api/recipes?page=1&limit=2" },
+      "event": [
+        { "listen": "test", "script": { "type": "text/javascript", "exec": [
+          "pm.test('200', ()=> pm.response.to.have.status(200));",
+          "const json = pm.response.json(); pm.expect(json).to.have.property('data');"
+        ] } }
+      ]
+    },
+    {
+      "name": "Recipes/Create without token — 401",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{ \n  \"title\": \"Test\"\n}" },
+        "url": "http://localhost:3000/api/recipes"
+      },
+      "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('401', ()=> pm.response.to.have.status(401));"
+      ] } } ]
+    },
+    {
+      "name": "Recipes/Create — 201 (with token)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "body": { "mode": "raw", "raw": "{ \n  \"title\": \"Tajine\",\n  \"description\": \"...\"\n}" },
+        "url": "http://localhost:3000/api/recipes"
+      },
+      "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('201', ()=> pm.response.to.have.status(201));",
+        "pm.environment.set('recipeId', pm.response.json()._id);"
+      ] } } ]
+    },
+    {
+      "name": "Recipes/Update as user — 403",
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "body": { "mode": "raw", "raw": "{ \n  \"title\": \"Tajine 2\"\n}" },
+        "url": "http://localhost:3000/api/recipes/{{recipeId}}"
+      },
+      "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('403', ()=> pm.response.to.have.status(403));"
+      ] } } ]
+    },
+    {
+      "name": "Auth/Login wrong password — 401",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{userEmail}}\",\n  \"password\": \"wrongpass\"\n}" },
+        "url": "http://localhost:3000/api/auth/login"
+      },
+      "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('401', ()=> pm.response.to.have.status(401));"
+      ] } } ]
+    }
+  ]
+}
+
+
